@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -70,7 +70,7 @@
   --radius: 0.75rem;
 }
 
-.dark {
+.dark, [data-theme="dark"] {
   --background: #0D111D;
   --foreground: #F8FAFC;
   --card: #151B2E;

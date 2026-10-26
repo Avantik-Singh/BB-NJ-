@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpDown, SlidersHorizontal, AlertCircle, Train, Plane, Bus } from "lucide-react";
+import { SlidersHorizontal, AlertCircle, Train, Plane, Bus } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -33,6 +34,12 @@ export function ResultsSection() {
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
+  const formatFlightRoute = (originAirportId: string, destinationAirportId: string) => {
+    const origin = getAirportById(originAirportId);
+    const destination = getAirportById(destinationAirportId);
+    return `${origin?.city || "Origin"} (${origin?.iataCode || "—"}) → ${destination?.city || "Destination"} (${destination?.iataCode || "—"})`;
+  };
+
   // Compute live search results based on activeMode
   let resultsCount = 0;
   let originLabel = "";
@@ -40,8 +47,27 @@ export function ResultsSection() {
   let journeyDateLabel = "";
 
   let trainResults: TrainType[] = [];
+  let returnTrainResults: TrainType[] = [];
   let flightResults: FlightType[] = [];
+  let flightLegResults: Array<{
+    label: string;
+    routeLabel: string;
+    journeyDate: string;
+    results: FlightType[];
+  }> = [];
   let busResults: BusType[] = [];
+  let busLegResults: Array<{
+    label: string;
+    routeLabel: string;
+    journeyDate: string;
+    results: BusType[];
+  }> = [];
+
+  const formatBusRoute = (originCityId: string, destinationCityId: string) => {
+    const origin = getCityById(originCityId);
+    const destination = getCityById(destinationCityId);
+    return `${origin?.name || "Origin"} → ${destination?.name || "Destination"}`;
+  };
 
   if (activeMode === "train") {
     trainResults = searchTrains({
@@ -52,12 +78,24 @@ export function ResultsSection() {
       filters,
       sortBy
     });
-    resultsCount = trainResults.length;
+    if (trainCriteria.tripType === "round-trip" && trainCriteria.returnDate) {
+      returnTrainResults = searchTrains({
+        originStationId: trainCriteria.destinationStationId,
+        destinationStationId: trainCriteria.originStationId,
+        journeyDate: trainCriteria.returnDate,
+        travelClass: trainCriteria.travelClass,
+        filters,
+        sortBy
+      });
+    }
+    resultsCount = trainResults.length + returnTrainResults.length;
     const origin = getStationById(trainCriteria.originStationId);
     const dest = getStationById(trainCriteria.destinationStationId);
     originLabel = origin ? `${origin.city} [${origin.code}]` : "Origin";
     destLabel = dest ? `${dest.city} [${dest.code}]` : "Destination";
-    journeyDateLabel = trainCriteria.journeyDate;
+    journeyDateLabel = trainCriteria.tripType === "round-trip"
+      ? `Outbound: ${trainCriteria.journeyDate} / Return: ${trainCriteria.returnDate || "Select date"}`
+      : trainCriteria.journeyDate;
   } else if (activeMode === "flight") {
     flightResults = searchFlights({
       originAirportId: flightCriteria.originAirportId,
@@ -67,51 +105,156 @@ export function ResultsSection() {
       filters,
       sortBy
     });
-    resultsCount = flightResults.length;
+    flightLegResults = [
+      {
+        label:
+          flightCriteria.tripType === "round-trip"
+            ? "Outbound"
+            : flightCriteria.tripType === "multi-city"
+              ? "Leg 1"
+              : "Flights",
+        routeLabel: formatFlightRoute(
+          flightCriteria.originAirportId,
+          flightCriteria.destinationAirportId,
+        ),
+        journeyDate: flightCriteria.journeyDate,
+        results: flightResults,
+      },
+    ];
+
+    if (flightCriteria.tripType === "round-trip") {
+      flightLegResults.push({
+        label: "Return",
+        routeLabel: formatFlightRoute(
+          flightCriteria.destinationAirportId,
+          flightCriteria.originAirportId,
+        ),
+        journeyDate: flightCriteria.returnDate || "",
+        results: flightCriteria.returnDate
+          ? searchFlights({
+              originAirportId: flightCriteria.destinationAirportId,
+              destinationAirportId: flightCriteria.originAirportId,
+              journeyDate: flightCriteria.returnDate,
+              cabinClass: flightCriteria.cabinClass,
+              filters,
+              sortBy,
+            })
+          : [],
+      });
+    } else if (flightCriteria.tripType === "multi-city") {
+      flightCriteria.multiCityLegs.forEach((leg, index) => {
+        flightLegResults.push({
+          label: `Leg ${index + 2}`,
+          routeLabel: formatFlightRoute(leg.originAirportId, leg.destinationAirportId),
+          journeyDate: leg.journeyDate,
+          results: searchFlights({
+            originAirportId: leg.originAirportId,
+            destinationAirportId: leg.destinationAirportId,
+            journeyDate: leg.journeyDate,
+            cabinClass: flightCriteria.cabinClass,
+            filters,
+            sortBy,
+          }),
+        });
+      });
+    }
+
+    resultsCount = flightLegResults.reduce((total, leg) => total + leg.results.length, 0);
     const origin = getAirportById(flightCriteria.originAirportId);
     const dest = getAirportById(flightCriteria.destinationAirportId);
     originLabel = origin ? `${origin.city} (${origin.iataCode})` : "Origin";
     destLabel = dest ? `${dest.city} (${dest.iataCode})` : "Destination";
-    journeyDateLabel = flightCriteria.journeyDate;
+    journeyDateLabel = flightLegResults
+      .map((leg) => `${leg.label}: ${leg.journeyDate || "Select date"}`)
+      .join(" / ");
   } else {
-    busResults = searchBuses({
-      originCityId: busCriteria.originCityId,
-      destinationCityId: busCriteria.destinationCityId,
+    busResults =
+      busCriteria.originCityId &&
+      busCriteria.destinationCityId &&
+      busCriteria.journeyDate
+        ? searchBuses({
+            originCityId: busCriteria.originCityId,
+            destinationCityId: busCriteria.destinationCityId,
+            journeyDate: busCriteria.journeyDate,
+            filters,
+            sortBy,
+          })
+        : [];
+    busLegResults = [{
+      label: busCriteria.tripType === "multi-city" ? "Leg 1" : "Outbound",
+      routeLabel: formatBusRoute(busCriteria.originCityId, busCriteria.destinationCityId),
       journeyDate: busCriteria.journeyDate,
-      filters,
-      sortBy
-    });
-    resultsCount = busResults.length;
+      results: busResults,
+    }];
+
+    if (busCriteria.tripType === "round-trip") {
+      busLegResults.push({
+        label: "Return",
+        routeLabel: formatBusRoute(busCriteria.destinationCityId, busCriteria.originCityId),
+        journeyDate: busCriteria.returnDate,
+        results: busCriteria.returnDate
+          ? searchBuses({
+              originCityId: busCriteria.destinationCityId,
+              destinationCityId: busCriteria.originCityId,
+              journeyDate: busCriteria.returnDate,
+              filters,
+              sortBy,
+            })
+          : [],
+      });
+    } else if (busCriteria.tripType === "multi-city") {
+      busCriteria.multiCityLegs.forEach((leg, index) => {
+        busLegResults.push({
+          label: `Leg ${index + 2}`,
+          routeLabel: formatBusRoute(leg.originCityId, leg.destinationCityId),
+          journeyDate: leg.journeyDate,
+          results:
+            leg.originCityId && leg.destinationCityId && leg.journeyDate
+              ? searchBuses({
+                  originCityId: leg.originCityId,
+                  destinationCityId: leg.destinationCityId,
+                  journeyDate: leg.journeyDate,
+                  filters,
+                  sortBy,
+                })
+              : [],
+        });
+      });
+    }
+
+    resultsCount = busLegResults.reduce((total, leg) => total + leg.results.length, 0);
     const origin = getCityById(busCriteria.originCityId);
     const dest = getCityById(busCriteria.destinationCityId);
     originLabel = origin ? origin.name : "Origin";
     destLabel = dest ? dest.name : "Destination";
-    journeyDateLabel = busCriteria.journeyDate;
+    journeyDateLabel = busLegResults
+      .map((leg) => `${leg.label}: ${leg.journeyDate || "Select date"}`)
+      .join(" / ");
   }
 
   return (
-    <section id="search-results-section" className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <section id="search-results-section" className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-8 space-y-6">
       
       {/* Search Result Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-5 bg-white border border-slate-200/90 rounded-2xl shadow-sm">
+      <Card className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-5 border border-border/80 bg-card text-card-foreground rounded-xl shadow-xs transition-colors">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-extrabold text-lg sm:text-xl text-slate-900">
+            <span className="font-bold text-lg sm:text-xl text-foreground">
               {originLabel} → {destLabel}
             </span>
 
             {/* Interactive Transport Mode Switcher in Output Area */}
-            <div className="inline-flex items-center p-1 bg-slate-100/90 rounded-xl gap-1 border border-slate-200/60">
+            <div className="inline-flex items-center p-1 bg-muted/50 rounded-lg gap-1 border border-border/60">
               <button
                 type="button"
                 onClick={() => {
                   setActiveMode("train");
                   toast.info("Showing Trains results");
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer select-none ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer select-none ${
                   activeMode === "train"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
                 <Train className="w-3.5 h-3.5" /> Trains
@@ -122,10 +265,10 @@ export function ResultsSection() {
                   setActiveMode("flight");
                   toast.info("Showing Flights results");
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer select-none ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer select-none ${
                   activeMode === "flight"
-                    ? "bg-sky-600 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
                 <Plane className="w-3.5 h-3.5" /> Flights
@@ -136,28 +279,28 @@ export function ResultsSection() {
                   setActiveMode("bus");
                   toast.info("Showing Buses results");
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer select-none ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer select-none ${
                   activeMode === "bus"
-                    ? "bg-amber-500 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
                 <Bus className="w-3.5 h-3.5" /> Buses
               </button>
             </div>
           </div>
-          <p className="text-xs text-slate-500">
-            Date: <span className="font-semibold text-slate-700">{journeyDateLabel}</span> •{" "}
-            Found <strong className="text-indigo-600 font-bold">{resultsCount}</strong> available {activeMode} service(s)
+          <p className="text-xs text-muted-foreground">
+            Date: <span className="font-semibold text-foreground">{journeyDateLabel}</span> •{" "}
+            Found <strong className="text-primary font-bold">{resultsCount}</strong> available {activeMode} service{resultsCount === 1 ? "" : "s"}
           </p>
         </div>
 
         {/* Sort Controls & Mobile Filter Trigger */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 whitespace-nowrap hidden sm:inline">Sort By:</span>
+            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap hidden sm:inline">Sort By:</span>
             <Select value={sortBy} onValueChange={(val) => { if (val) setSortBy(val as SortOption); }}>
-              <SelectTrigger className="h-10 w-44 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+              <SelectTrigger className="h-9 w-44 rounded-lg text-xs font-medium bg-background border-border/80 text-foreground">
                 <SelectValue placeholder="Sort option" />
               </SelectTrigger>
               <SelectContent>
@@ -172,12 +315,12 @@ export function ResultsSection() {
           {/* Mobile Filter Button */}
           <div className="lg:hidden">
             <Sheet open={mobileFilterOpen} onOpenChange={setMobileFilterOpen}>
-              <SheetTrigger className="inline-flex items-center gap-2 h-10 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50">
+              <SheetTrigger className="inline-flex items-center gap-2 h-9 px-3 rounded-lg text-xs font-semibold border border-border/80 bg-background text-foreground hover:bg-muted cursor-pointer">
                 <SlidersHorizontal className="w-3.5 h-3.5" /> Filters
               </SheetTrigger>
-              <SheetContent side="left" className="w-80 p-0 overflow-y-auto">
-                <SheetHeader className="p-4 border-b">
-                  <SheetTitle className="text-sm font-bold">Search Filters</SheetTitle>
+              <SheetContent side="left" className="w-80 p-0 overflow-y-auto bg-card border-border text-foreground">
+                <SheetHeader className="p-4 border-b border-border">
+                  <SheetTitle className="text-sm font-bold text-foreground">Search Filters</SheetTitle>
                 </SheetHeader>
                 <div className="p-4">
                   <ResultsFilters />
@@ -186,47 +329,142 @@ export function ResultsSection() {
             </Sheet>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Main Grid: Filters Sidebar + Results List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Desktop Filter Sidebar */}
-        <div className="hidden lg:block lg:col-span-4 sticky top-20">
+        <div className="hidden lg:block lg:col-span-3 xl:col-span-3 sticky top-20">
           <ResultsFilters />
         </div>
 
         {/* Results List */}
-        <div className="lg:col-span-8 space-y-4">
-          {resultsCount === 0 ? (
-            <div className="p-12 text-center bg-white border border-slate-200/90 rounded-3xl shadow-sm space-y-4">
-              <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
-                <AlertCircle className="w-7 h-7" />
+        <div className="lg:col-span-9 xl:col-span-9 space-y-4">
+          {resultsCount === 0 && activeMode !== "flight" && activeMode !== "bus" ? (
+            <Card className="p-12 text-center border border-border/80 bg-card rounded-xl shadow-xs space-y-4">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground mx-auto">
+                <AlertCircle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-extrabold text-lg text-slate-900">No Services Found for this Selection</h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                  We couldn&apos;t find any {activeMode}s matching your filter criteria on this route. Try adjusting your filters or selecting one of our popular recommended routes.
+                <h3 className="font-bold text-base text-foreground">No Services Found for this Selection</h3>
+                <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1">
+                  We couldn&apos;t find any {activeMode}s matching your filter criteria on this route. Try adjusting your filters or clearing selected options.
                 </p>
               </div>
               <Button
                 variant="outline"
+                size="sm"
                 onClick={resetFilters}
-                className="rounded-xl text-xs font-bold border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                className="rounded-lg text-xs font-semibold"
               >
                 Clear Filters
               </Button>
-            </div>
+            </Card>
           ) : (
             <>
-              {activeMode === "train" &&
-                trainResults.map((train) => <TrainResultCard key={train.id} train={train} />)}
+              {activeMode === "train" && (
+                <div className="space-y-6">
+                  <section className="space-y-3">
+                    <h2 className="text-base font-bold text-foreground">
+                      Outbound trains <span className="text-sm font-medium text-muted-foreground">({trainCriteria.journeyDate})</span>
+                    </h2>
+                    {trainResults.length > 0 ? (
+                      trainResults.map((train) => <TrainResultCard key={train.id} train={train} />)
+                    ) : (
+                      <Card className="p-6 text-center border border-border/80 bg-card rounded-xl shadow-xs">
+                        <p className="text-sm text-muted-foreground">No outbound trains found for this route and date.</p>
+                      </Card>
+                    )}
+                  </section>
 
-              {activeMode === "flight" &&
-                flightResults.map((flight) => <FlightResultCard key={flight.id} flight={flight} />)}
+                  {trainCriteria.tripType === "round-trip" && (
+                    <section className="space-y-3">
+                      <h2 className="text-base font-bold text-foreground">
+                        Return trains <span className="text-sm font-medium text-muted-foreground">({trainCriteria.returnDate || "select a return date"})</span>
+                      </h2>
+                      {returnTrainResults.length > 0 ? (
+                        returnTrainResults.map((train) => <TrainResultCard key={train.id} train={train} />)
+                      ) : (
+                        <Card className="p-6 text-center border border-border/80 bg-card rounded-xl shadow-xs">
+                          <p className="text-sm text-muted-foreground">No return trains found for this route and date.</p>
+                        </Card>
+                      )}
+                    </section>
+                  )}
+                </div>
+              )}
 
-              {activeMode === "bus" &&
-                busResults.map((bus) => <BusResultCard key={bus.id} bus={bus} />)}
+              {activeMode === "flight" && (
+                <div className="space-y-6">
+                  {flightLegResults.map((leg, index) => (
+                    <section key={`flight-leg-${index}`} className="space-y-3">
+                      <h2 className="text-base font-bold text-foreground">
+                        {leg.label === "Flights" ? "Available flights" : leg.label}{": "}
+                        <span>{leg.routeLabel}</span>{" "}
+                        <span className="text-sm font-medium text-muted-foreground">({leg.journeyDate || "select a date"})</span>
+                      </h2>
+                      {leg.results.length > 0 ? (
+                        leg.results.map((flight) => (
+                          <FlightResultCard
+                            key={flight.id}
+                            flight={flight}
+                            journeyDate={leg.journeyDate}
+                          />
+                        ))
+                      ) : (
+                        <Card className="p-6 text-center border border-border/80 bg-card rounded-xl shadow-xs space-y-3">
+                          <p className="text-sm text-muted-foreground">No flights found for this route and date.</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={resetFilters}
+                            className="rounded-lg text-xs font-semibold"
+                          >
+                            Clear Filters
+                          </Button>
+                        </Card>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              )}
+
+              {activeMode === "bus" && (
+                <div className="space-y-6">
+                  {busLegResults.map((leg, index) => (
+                    <section key={`bus-leg-${index}`} className="space-y-3">
+                      <h2 className="text-base font-bold text-foreground">
+                        {leg.label}: <span>{leg.routeLabel}</span>{" "}
+                        <span className="text-sm font-medium text-muted-foreground">({leg.journeyDate || "select a date"})</span>
+                      </h2>
+                      {leg.results.length > 0 ? (
+                        leg.results.map((bus) => (
+                          <BusResultCard
+                            key={bus.id}
+                            bus={bus}
+                            journeyDate={leg.journeyDate}
+                          />
+                        ))
+                      ) : (
+                        <Card className="p-6 text-center border border-border/80 bg-card rounded-xl shadow-xs space-y-3">
+                          <p className="text-sm text-muted-foreground">No buses found for this route and date.</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={resetFilters}
+                            className="rounded-lg text-xs font-semibold"
+                          >
+                            Clear Filters
+                          </Button>
+                        </Card>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>

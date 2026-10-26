@@ -10,24 +10,24 @@ import { DestinationCards } from "@/components/explore/destination-cards";
 import { TransportDiscovery } from "@/components/explore/transport-discovery";
 import { BookingDrawer } from "@/components/booking/booking-drawer";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Shield, ArrowDown } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FB] text-[#171A2E] font-sans selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-background text-foreground font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       {/* 1. TOP NAVIGATION */}
       <Navbar />
 
       {/* 2. HERO & UNIFIED SEARCH PANEL */}
-      <section className="relative pt-12 sm:pt-16 pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative pt-10 sm:pt-14 pb-14 px-4 sm:px-6 lg:px-8 xl:px-12 w-full">
         {/* Subtle decorative background gradient */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-indigo-100/60 via-amber-50/30 to-transparent -z-10 rounded-b-[4rem]" />
+        <div className="absolute top-0 left-0 right-0 w-full h-96 bg-gradient-to-b from-indigo-100/60 via-amber-50/30 to-transparent dark:from-indigo-950/40 dark:via-slate-900/40 -z-10 rounded-b-[4rem]" />
 
         {/* Hero Title & Tagline */}
         <div className="max-w-4xl mx-auto text-center space-y-3 mb-10">
           <Badge
             variant="outline"
-            className="px-3.5 py-1 rounded-full bg-white/90 border-indigo-200 text-indigo-700 font-bold text-xs shadow-sm inline-flex items-center gap-1.5 backdrop-blur"
+            className="px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-800/90 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs shadow-sm inline-flex items-center gap-1.5 backdrop-blur"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
             <span>
@@ -35,13 +35,13 @@ export default function HomePage() {
             </span>
           </Badge>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
             Where will your journey take you?
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-600 font-medium max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium max-w-2xl mx-auto">
             Trains, flights, and buses across India — all in one place. Discover
-            routes, inspect seat layouts, and simulate bookings seamlessly.
+            routes, inspect seat layouts, and book journeys seamlessly.
           </p>
         </div>
 

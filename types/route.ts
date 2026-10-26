@@ -38,5 +38,10 @@ export interface SearchCriteria {
   passengerCount: number;
   returnDate?: string;
   travelClass?: string;
-  tripType?: "one-way" | "round-trip";
+  tripType?: "one-way" | "round-trip" | "multi-city";
+  multiCityLegs?: Array<{
+    originId: string;
+    destinationId: string;
+    journeyDate: string;
+  }>;
 }

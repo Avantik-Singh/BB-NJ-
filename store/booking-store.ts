@@ -6,8 +6,16 @@ import { SeatLayout, Seat } from "@/types/seat";
 import { Passenger } from "@/types/passenger";
 import { getSeatLayoutById } from "@/lib/services/seat-service";
 import { calculateFare } from "@/lib/utils/calculate-fare";
-import { generateBookingReference, saveBookingLocally } from "@/lib/services/booking-service";
-import { getStationById, getAirportById, getCityById, getOperatorById } from "@/lib/services/route-service";
+import {
+  generateBookingReference,
+  saveBookingLocally,
+} from "@/lib/services/booking-service";
+import {
+  getStationById,
+  getAirportById,
+  getCityById,
+  getOperatorById,
+} from "@/lib/services/route-service";
 import faresData from "@/lib/mock-data/fares.json";
 
 interface BookingState {
@@ -22,6 +30,7 @@ interface BookingState {
   selectedService: Train | Flight | Bus | null;
   selectedClassOrFamily: string;
   baseFarePerPassenger: number;
+  selectedJourneyDate: string;
 
   // Seats
   seatLayout: SeatLayout | null;
@@ -62,6 +71,7 @@ interface BookingState {
     baseFare: number;
     seatLayoutId?: string;
     passengerCount: number;
+    journeyDate?: string;
   }) => void;
   nextStep: () => void;
   prevStep: () => void;
@@ -80,6 +90,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   selectedService: null,
   selectedClassOrFamily: "",
   baseFarePerPassenger: 0,
+  selectedJourneyDate: "",
 
   seatLayout: null,
   selectedSeatIds: [],
@@ -104,7 +115,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const state = get();
     if (!state.seatLayout) return;
     const available = state.seatLayout.seats.filter(
-      (s) => s.status !== "occupied" && s.status !== "blocked"
+      (s) => s.status !== "occupied" && s.status !== "blocked",
     );
     const chosen = available.slice(0, state.passengerCount).map((s) => s.id);
     set({ selectedSeatIds: chosen });
@@ -118,9 +129,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   passengerCount: 1,
   passengers: [],
   setPassengers: (passengers) => set({ passengers }),
-  contactEmail: "traveler@bookingbaaba.com",
-  contactPhone: "9876543210",
-  setContactInfo: (email, phone) => set({ contactEmail: email, contactPhone: phone }),
+  contactEmail: "",
+  contactPhone: "",
+  setContactInfo: (email, phone) =>
+    set({ contactEmail: email, contactPhone: phone }),
 
   selectedExtras: [],
   toggleExtra: (extra) => {
@@ -137,14 +149,20 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   discountAmount: 0,
   applyCoupon: (code) => {
     const upperCode = code.trim().toUpperCase();
-    const discounts = faresData.discounts as Record<string, { code: string; discountAmount: number; minimumSpend: number }>;
+    const discounts = faresData.discounts as Record<
+      string,
+      { code: string; discountAmount: number; minimumSpend: number }
+    >;
     const discountObj = discounts[upperCode];
 
     if (discountObj) {
       const state = get();
       const currentTotal = state.baseFarePerPassenger * state.passengerCount;
       if (currentTotal >= discountObj.minimumSpend) {
-        set({ couponCode: upperCode, discountAmount: discountObj.discountAmount });
+        set({
+          couponCode: upperCode,
+          discountAmount: discountObj.discountAmount,
+        });
         return true;
       }
     }
@@ -160,27 +178,24 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     selectedClassOrFamily,
     baseFare,
     seatLayoutId,
-    passengerCount
+    passengerCount,
+    journeyDate,
   }) => {
-    const layout = seatLayoutId ? getSeatLayoutById(seatLayoutId) || null : null;
+    const layout = seatLayoutId
+      ? getSeatLayoutById(seatLayoutId) || null
+      : null;
 
-    const defaultNames = [
-      { firstName: "Rahul", lastName: "Sharma", age: 30, gender: "M" as const },
-      { firstName: "Priya", lastName: "Sharma", age: 28, gender: "F" as const },
-      { firstName: "Amit", lastName: "Verma", age: 34, gender: "M" as const },
-      { firstName: "Ananya", lastName: "Iyer", age: 26, gender: "F" as const },
-      { firstName: "Rohan", lastName: "Gupta", age: 32, gender: "M" as const },
-      { firstName: "Sneha", lastName: "Reddy", age: 27, gender: "F" as const }
-    ];
-
-    // Initialize default friendly demo passengers based on count
-    const initialPassengers: Passenger[] = Array.from({ length: passengerCount }, (_, i) => ({
-      id: `p-${i + 1}`,
-      firstName: defaultNames[i % defaultNames.length].firstName,
-      lastName: defaultNames[i % defaultNames.length].lastName,
-      age: defaultNames[i % defaultNames.length].age,
-      gender: defaultNames[i % defaultNames.length].gender
-    }));
+    // Initialize blank passengers based on count
+    const initialPassengers: Passenger[] = Array.from(
+      { length: passengerCount },
+      (_, i) => ({
+        id: `p-${i + 1}`,
+        firstName: "",
+        lastName: "",
+        age: undefined as unknown as number,
+        gender: "M",
+      }),
+    );
 
     // Auto select first boarding & dropping point for buses
     let initialBoarding: string | undefined = undefined;
@@ -199,6 +214,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       selectedService: service,
       selectedClassOrFamily,
       baseFarePerPassenger: baseFare,
+      selectedJourneyDate: journeyDate || new Date().toISOString().split("T")[0],
       seatLayout: layout,
       selectedSeatIds: [],
       passengerCount,
@@ -208,12 +224,17 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       selectedExtras: [],
       couponCode: "",
       discountAmount: 0,
-      confirmedBooking: null
+      confirmedBooking: null,
     });
   },
 
   nextStep: () => {
-    const stepOrder: BookingStep[] = ["seats", "passengers", "review", "confirmation"];
+    const stepOrder: BookingStep[] = [
+      "seats",
+      "passengers",
+      "review",
+      "confirmation",
+    ];
     const current = get().currentStep;
     const currentIndex = stepOrder.indexOf(current);
     if (currentIndex >= 0 && currentIndex < stepOrder.length - 1) {
@@ -226,7 +247,12 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   },
 
   prevStep: () => {
-    const stepOrder: BookingStep[] = ["seats", "passengers", "review", "confirmation"];
+    const stepOrder: BookingStep[] = [
+      "seats",
+      "passengers",
+      "review",
+      "confirmation",
+    ];
     const current = get().currentStep;
     const currentIndex = stepOrder.indexOf(current);
     if (currentIndex > 0) {
@@ -260,7 +286,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       passengerCount: state.passengerCount,
       seatPremiumsTotal: seatPremiums,
       selectedExtras: state.selectedExtras,
-      discountAmount: state.discountAmount
+      discountAmount: state.discountAmount,
     });
 
     let serviceName = "";
@@ -279,7 +305,9 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const st1 = getStationById(train.originStationId);
       const st2 = getStationById(train.destinationStationId);
       originName = st1 ? `${st1.city} (${st1.code})` : train.originStationId;
-      destinationName = st2 ? `${st2.city} (${st2.code})` : train.destinationStationId;
+      destinationName = st2
+        ? `${st2.city} (${st2.code})`
+        : train.destinationStationId;
       departureTime = train.departureTime;
       arrivalTime = train.arrivalTime;
     } else if (state.transportMode === "flight") {
@@ -289,8 +317,12 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       operatorName = flight.airlineName;
       const ap1 = getAirportById(flight.originAirportId);
       const ap2 = getAirportById(flight.destinationAirportId);
-      originName = ap1 ? `${ap1.city} (${ap1.iataCode})` : flight.originAirportId;
-      destinationName = ap2 ? `${ap2.city} (${ap2.iataCode})` : flight.destinationAirportId;
+      originName = ap1
+        ? `${ap1.city} (${ap1.iataCode})`
+        : flight.originAirportId;
+      destinationName = ap2
+        ? `${ap2.city} (${ap2.iataCode})`
+        : flight.destinationAirportId;
       departureTime = flight.departureTime;
       arrivalTime = flight.arrivalTime;
     } else {
@@ -319,13 +351,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       destinationName,
       departureTime,
       arrivalTime,
-      journeyDate: new Date().toISOString().split("T")[0],
+      journeyDate: state.selectedJourneyDate || new Date().toISOString().split("T")[0],
       travelClass: state.selectedClassOrFamily,
       passengerCount: state.passengerCount,
       passengers: state.passengers.map((p, i) => ({
         ...p,
         seatId: state.selectedSeatIds[i],
-        seatLabel: seatLabels[i]
+        seatLabel: seatLabels[i],
       })),
       passengerIds: state.passengers.map((p) => p.id),
       selectedSeatIds: state.selectedSeatIds,
@@ -336,7 +368,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       fare,
       status: "confirmed",
       createdAt: new Date().toISOString(),
-      demoData: true
+      demoData: true,
     };
 
     saveBookingLocally(bookingRecord);
@@ -349,9 +381,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       isOpen: false,
       currentStep: "seats",
       selectedService: null,
+      selectedJourneyDate: "",
       selectedSeatIds: [],
       passengers: [],
-      confirmedBooking: null
+      confirmedBooking: null,
     });
-  }
+  },
 }));

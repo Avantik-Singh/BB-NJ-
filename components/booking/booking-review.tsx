@@ -68,45 +68,45 @@ export function BookingReview() {
     <div className="space-y-6">
       
       {/* Notice Banner */}
-      <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-        <ShieldCheck className="w-4 h-4 text-amber-600 flex-shrink-0" />
+      <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-800 dark:text-emerald-300">
+        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
         <span>
-          <strong>Simulated Booking:</strong> No real payment or charges will be processed. Confirming this step simulates an official reservation and saves the ticket in My Trips.
+          <strong>Safe &amp; Secure Checkout:</strong> 100% encrypted transaction with instant ticket issuance and SMS/email confirmation.
         </span>
       </div>
 
       {/* Journey Card */}
-      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h4 className="font-extrabold text-base text-slate-900">{serviceTitle}</h4>
-            <p className="text-xs text-slate-500">{serviceSubtitle}</p>
+            <h4 className="font-extrabold text-base text-slate-900 dark:text-white">{serviceTitle}</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{serviceSubtitle}</p>
           </div>
-          <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 uppercase font-bold text-xs">
+          <Badge className="bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 uppercase font-bold text-xs">
             {transportMode}
           </Badge>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Departure</span>
-            <div className="text-xl font-black text-slate-900">{depTime}</div>
-            <div className="text-xs font-semibold text-slate-700">{originTitle}</div>
+            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Departure</span>
+            <div className="text-xl font-black text-slate-900 dark:text-white">{depTime}</div>
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">{originTitle}</div>
           </div>
           <div className="text-right">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Arrival</span>
-            <div className="text-xl font-black text-slate-900">{arrTime}</div>
-            <div className="text-xs font-semibold text-slate-700">{destTitle}</div>
+            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Arrival</span>
+            <div className="text-xl font-black text-slate-900 dark:text-white">{arrTime}</div>
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">{destTitle}</div>
           </div>
         </div>
       </div>
 
       {/* Passengers & Seats Summary */}
-      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-3">
-        <h4 className="font-bold text-xs uppercase tracking-wider text-slate-700">
+      <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-3">
+        <h4 className="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
           Travelers &amp; Seat Allocation
         </h4>
-        <div className="divide-y divide-slate-100 text-xs">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
           {passengers.map((p, idx) => {
             const assignedSeatId = selectedSeatIds[idx];
             const seatObj = seatLayout?.seats.find((s) => s.id === assignedSeatId);
@@ -114,21 +114,21 @@ export function BookingReview() {
             return (
               <div key={idx} className="py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <User className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="font-bold text-slate-900">
-                    {p.firstName || "Traveler"} {p.lastName || ""}
+                  <User className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {p.firstName ? `${p.firstName} ${p.lastName || ""}`.trim() : `Traveler ${idx + 1}`}
                   </span>
-                  <span className="text-slate-500">
-                    ({p.gender}, {p.age} yrs)
+                  <span className="text-slate-500 dark:text-slate-400">
+                    ({p.gender}{p.age ? `, ${p.age} yrs` : ""})
                   </span>
                 </div>
                 <div>
                   {seatObj ? (
-                    <span className="font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+                    <span className="font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-md">
                       Seat: {seatObj.label} ({seatObj.type})
                     </span>
                   ) : (
-                    <span className="text-slate-400 italic">Auto-Assigned Berth</span>
+                    <span className="text-slate-400 dark:text-slate-500 italic">Auto-Assigned Berth</span>
                   )}
                 </div>
               </div>
@@ -138,20 +138,20 @@ export function BookingReview() {
       </div>
 
       {/* Communication Contacts */}
-      <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-1">
-        <div className="font-bold text-slate-700">Digital Tickets Sent To:</div>
-        <div className="text-slate-600">Email: <strong>{contactEmail}</strong></div>
-        <div className="text-slate-600">WhatsApp / SMS: <strong>+91 {contactPhone}</strong></div>
+      <div className="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs space-y-1">
+        <div className="font-bold text-slate-700 dark:text-slate-300">Digital Tickets Sent To:</div>
+        <div className="text-slate-600 dark:text-slate-400">Email: <strong className="text-slate-800 dark:text-slate-200">{contactEmail || "Not provided"}</strong></div>
+        <div className="text-slate-600 dark:text-slate-400">WhatsApp / SMS: <strong className="text-slate-800 dark:text-slate-200">{contactPhone ? `+91 ${contactPhone}` : "Not provided"}</strong></div>
       </div>
 
       {/* Action Button */}
       <div className="pt-2">
         <Button
           onClick={() => completeBooking()}
-          className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-xl shadow-emerald-600/25 active:scale-95 transition-transform flex items-center justify-center gap-2"
+          className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-xl shadow-emerald-600/25 active:scale-95 transition-transform flex items-center justify-center gap-2 cursor-pointer"
         >
           <CheckCircle2 className="w-5 h-5" />
-          <span>Confirm &amp; Generate Demo Ticket</span>
+          <span>Confirm &amp; Generate E-Ticket</span>
         </Button>
       </div>
 

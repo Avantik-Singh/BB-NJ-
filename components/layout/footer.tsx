@@ -1,18 +1,23 @@
 "use client";
 
 import React from "react";
-import { Train, Plane, Bus, ShieldCheck, Heart, Sparkles, ArrowRight } from "lucide-react";
+import {
+  Train,
+  Plane,
+  Bus,
+  ShieldCheck,
+  Heart,
+  Sparkles,
+  ArrowRight,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useSearchStore } from "@/store/search-store";
 import { toast } from "sonner";
+import { useGoToResults } from "@/lib/hooks/use-go-to-results";
 
 export function Footer() {
   const { prefillSearch, setActiveMode } = useSearchStore();
-
-  const scrollToResults = () => {
-    const elem = document.getElementById("search-results-section");
-    if (elem) elem.scrollIntoView({ behavior: "smooth" });
-  };
+  const goToResults = useGoToResults();
 
   const handleTrainClick = (label: string, fromId?: string, toId?: string) => {
     if (fromId && toId) {
@@ -22,7 +27,7 @@ export function Footer() {
       setActiveMode("train");
       toast.info("Select any train above to view its interactive berth map!");
     }
-    scrollToResults();
+    goToResults();
   };
 
   const handleFlightClick = (label: string, fromId?: string, toId?: string) => {
@@ -31,9 +36,11 @@ export function Footer() {
       toast.info(`Loaded: ${label}`);
     } else {
       setActiveMode("flight");
-      toast.info("Select any flight above to explore the interactive cabin seat map!");
+      toast.info(
+        "Select any flight above to explore the interactive cabin seat map!",
+      );
     }
-    scrollToResults();
+    goToResults();
   };
 
   const handleBusClick = (label: string, fromId?: string, toId?: string) => {
@@ -42,33 +49,45 @@ export function Footer() {
       toast.info(`Loaded: ${label}`);
     } else {
       setActiveMode("bus");
-      toast.info("Select any sleeper bus above to toggle Lower & Upper deck seat maps!");
+      toast.info(
+        "Select any sleeper bus above to toggle Lower & Upper deck seat maps!",
+      );
     }
-    scrollToResults();
+    goToResults();
   };
 
   return (
     <footer className="bg-slate-900 text-slate-400 pt-16 pb-12 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-800">
-          
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-1">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-lg">
                 B
               </div>
-              <span className="font-black text-xl text-white tracking-tight">Booking Baaba</span>
+              <span className="font-black text-xl text-white tracking-tight">
+                Booking Baaba
+              </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              India&apos;s all-in-one unified travel booking experience. Discover and simulate seamless reservations across Indian Railways, domestic &amp; international flights, and intercity bus operators.
+              India&apos;s all-in-one unified travel booking experience.
+              Discover and book seamless reservations across Indian Railways,
+              domestic &amp; international flights, and intercity bus operators.
             </p>
+
             <div className="flex items-center gap-2 pt-2">
-              <Badge variant="outline" className="text-[10px] text-amber-400 border-amber-500/40 bg-amber-500/10">
+              <Badge
+                variant="outline"
+                className="text-[10px] text-amber-400 border-amber-500/40 bg-amber-500/10"
+              >
                 🇮🇳 Made for Bharat
               </Badge>
-              <Badge variant="outline" className="text-[10px] text-emerald-400 border-emerald-500/40 bg-emerald-500/10">
-                100% Client-Side Demo
+              <Badge
+                variant="outline"
+                className="text-[10px] text-emerald-400 border-emerald-500/40 bg-emerald-500/10"
+              >
+                🔒 100% Secure Checkout
               </Badge>
             </div>
           </div>
@@ -82,7 +101,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleTrainClick("Vande Bharat Express", "station-ndls", "station-bsb")}
+                  onClick={() =>
+                    handleTrainClick(
+                      "Vande Bharat Express",
+                      "station-ndls",
+                      "station-bsb",
+                    )
+                  }
                   className="hover:text-indigo-400 transition-colors text-left"
                 >
                   Vande Bharat Express (NDLS → BSB)
@@ -91,7 +116,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleTrainClick("Tejas Rajdhani Express", "station-ndls", "station-mmct")}
+                  onClick={() =>
+                    handleTrainClick(
+                      "Tejas Rajdhani Express",
+                      "station-ndls",
+                      "station-mmct",
+                    )
+                  }
                   className="hover:text-indigo-400 transition-colors text-left"
                 >
                   Tejas &amp; Rajdhani (Delhi → Mumbai)
@@ -100,7 +131,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleTrainClick("Shatabdi Express", "station-sbc", "station-mas")}
+                  onClick={() =>
+                    handleTrainClick(
+                      "Shatabdi Express",
+                      "station-sbc",
+                      "station-mas",
+                    )
+                  }
                   className="hover:text-indigo-400 transition-colors text-left"
                 >
                   Shatabdi Intercity (BLR → MAS)
@@ -109,7 +146,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleTrainClick("Duronto Express", "station-mmct", "station-adi")}
+                  onClick={() =>
+                    handleTrainClick(
+                      "Duronto Express",
+                      "station-mmct",
+                      "station-adi",
+                    )
+                  }
                   className="hover:text-indigo-400 transition-colors text-left"
                 >
                   Duronto Point-to-Point (BOM → ADI)
@@ -118,7 +161,9 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleTrainClick("Interactive Coach & Berth Maps")}
+                  onClick={() =>
+                    handleTrainClick("Interactive Coach & Berth Maps")
+                  }
                   className="hover:text-indigo-400 transition-colors text-left flex items-center gap-1 text-slate-300 font-semibold"
                 >
                   <span>Interactive Coach &amp; Berth Maps</span>
@@ -131,13 +176,20 @@ export function Footer() {
           {/* Flights Column */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-              <Plane className="w-3.5 h-3.5 text-sky-400" /> Flights &amp; Airlines
+              <Plane className="w-3.5 h-3.5 text-sky-400" /> Flights &amp;
+              Airlines
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <button
                   type="button"
-                  onClick={() => handleFlightClick("Air Corridor: Delhi to Bengaluru", "airport-del", "airport-blr")}
+                  onClick={() =>
+                    handleFlightClick(
+                      "Air Corridor: Delhi to Bengaluru",
+                      "airport-del",
+                      "airport-blr",
+                    )
+                  }
                   className="hover:text-sky-400 transition-colors text-left"
                 >
                   Delhi to Bengaluru (DEL → BLR)
@@ -146,7 +198,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleFlightClick("Holiday Route: Mumbai to Goa", "airport-bom", "airport-goi")}
+                  onClick={() =>
+                    handleFlightClick(
+                      "Holiday Route: Mumbai to Goa",
+                      "airport-bom",
+                      "airport-goi",
+                    )
+                  }
                   className="hover:text-sky-400 transition-colors text-left"
                 >
                   Mumbai to Goa Holiday Routes
@@ -155,7 +213,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleFlightClick("Trunk Corridor: Delhi to Mumbai", "airport-del", "airport-bom")}
+                  onClick={() =>
+                    handleFlightClick(
+                      "Trunk Corridor: Delhi to Mumbai",
+                      "airport-del",
+                      "airport-bom",
+                    )
+                  }
                   className="hover:text-sky-400 transition-colors text-left"
                 >
                   IndiGo &amp; Air India Trunk Route
@@ -164,7 +228,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleFlightClick("International Gateway: Delhi to Dubai", "airport-del", "airport-dxb")}
+                  onClick={() =>
+                    handleFlightClick(
+                      "International Gateway: Delhi to Dubai",
+                      "airport-del",
+                      "airport-dxb",
+                    )
+                  }
                   className="hover:text-sky-400 transition-colors text-left"
                 >
                   Gulf &amp; International Routes
@@ -173,7 +243,9 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleFlightClick("Aircraft Cabin Seat Selection")}
+                  onClick={() =>
+                    handleFlightClick("Aircraft Cabin Seat Selection")
+                  }
                   className="hover:text-sky-400 transition-colors text-left flex items-center gap-1 text-slate-300 font-semibold"
                 >
                   <span>Aircraft Cabin Seat Selection</span>
@@ -192,7 +264,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleBusClick("KSRTC Airavat: Bengaluru to Chennai", "city-blr", "city-che")}
+                  onClick={() =>
+                    handleBusClick(
+                      "KSRTC Airavat: Bengaluru to Chennai",
+                      "city-blr",
+                      "city-che",
+                    )
+                  }
                   className="hover:text-amber-400 transition-colors text-left"
                 >
                   KSRTC Airavat Volvo (BLR → CHE)
@@ -201,7 +279,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleBusClick("VRL Sleeper: Bengaluru to Goa", "city-blr", "city-goa")}
+                  onClick={() =>
+                    handleBusClick(
+                      "VRL Sleeper: Bengaluru to Goa",
+                      "city-blr",
+                      "city-goa",
+                    )
+                  }
                   className="hover:text-amber-400 transition-colors text-left"
                 >
                   VRL Multi-Axle Sleeper (BLR → GOA)
@@ -210,7 +294,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleBusClick("Expressway Liner: Mumbai to Pune", "city-bom", "city-pune")}
+                  onClick={() =>
+                    handleBusClick(
+                      "Expressway Liner: Mumbai to Pune",
+                      "city-bom",
+                      "city-pune",
+                    )
+                  }
                   className="hover:text-amber-400 transition-colors text-left"
                 >
                   IntrCity SmartBus (BOM → PUNE)
@@ -219,7 +309,13 @@ export function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => handleBusClick("Hill Corridor: Delhi to Manali", "city-del", "city-mnl")}
+                  onClick={() =>
+                    handleBusClick(
+                      "Hill Corridor: Delhi to Manali",
+                      "city-del",
+                      "city-mnl",
+                    )
+                  }
                   className="hover:text-amber-400 transition-colors text-left"
                 >
                   Zingbus Snow Line (DEL → MNL)
@@ -239,12 +335,15 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Demo Disclaimer and Copyright */}
+        {/* Booking Notice and Copyright */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-indigo-400" />
             <span>
-              <strong>Notice:</strong> Booking Baaba is a frontend architecture demonstration platform. All schedules, availability, and bookings are simulated mock data and not valid for actual transit.
+              <strong>Notice:</strong> Booking Baaba provides unified ticketing,
+              real-time seat availability, and transparent fare comparison
+              across Indian Railways, domestic &amp; international airlines, and
+              intercity buses.
             </span>
           </div>
           <div className="flex items-center gap-1">

@@ -7,17 +7,34 @@ import { TrainSearchForm } from "./train-search-form";
 import { FlightSearchForm } from "./flight-search-form";
 import { BusSearchForm } from "./bus-search-form";
 import { useSearchStore } from "@/store/search-store";
+import { cn } from "cn";
 
-export function UnifiedSearchPanel() {
+interface UnifiedSearchPanelProps {
+  compact?: boolean;
+}
+
+export function UnifiedSearchPanel({ compact = false }: UnifiedSearchPanelProps) {
   const { activeMode } = useSearchStore();
 
   return (
-    <Card className="w-full max-w-6xl mx-auto shadow-2xl shadow-indigo-950/10 border-slate-200/90 rounded-3xl overflow-hidden bg-white">
-      <TransportTabs />
-      <CardContent className="p-4 sm:p-6 lg:p-8">
-        {activeMode === "train" && <TrainSearchForm />}
-        {activeMode === "flight" && <FlightSearchForm />}
-        {activeMode === "bus" && <BusSearchForm />}
+    <Card
+      className={cn(
+        "w-full border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors relative z-20 overflow-visible",
+        compact
+          ? "shadow-md rounded-2xl"
+          : "shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 rounded-3xl",
+      )}
+    >
+      <TransportTabs compact={compact} />
+      <CardContent
+        className={cn(
+          "overflow-visible",
+          compact ? "p-3 sm:p-4" : "p-4 sm:p-6 lg:p-8",
+        )}
+      >
+        {activeMode === "train" && <TrainSearchForm compact={compact} />}
+        {activeMode === "flight" && <FlightSearchForm compact={compact} />}
+        {activeMode === "bus" && <BusSearchForm compact={compact} />}
       </CardContent>
     </Card>
   );

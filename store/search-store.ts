@@ -11,6 +11,8 @@ interface SearchState {
     originStationId: string;
     destinationStationId: string;
     journeyDate: string;
+    returnDate: string;
+    tripType: "one-way" | "round-trip";
     passengerCount: number;
     travelClass: string;
   };
@@ -22,9 +24,14 @@ interface SearchState {
     destinationAirportId: string;
     journeyDate: string;
     returnDate?: string;
+    multiCityLegs: Array<{
+      originAirportId: string;
+      destinationAirportId: string;
+      journeyDate: string;
+    }>;
     passengerCount: number;
     cabinClass: "ECONOMY" | "PREMIUM_ECONOMY" | "BUSINESS" | "FIRST";
-    tripType: "one-way" | "round-trip";
+    tripType: "one-way" | "round-trip" | "multi-city";
   };
   setFlightCriteria: (criteria: Partial<SearchState["flightCriteria"]>) => void;
 
@@ -33,6 +40,13 @@ interface SearchState {
     originCityId: string;
     destinationCityId: string;
     journeyDate: string;
+    returnDate: string;
+    multiCityLegs: Array<{
+      originCityId: string;
+      destinationCityId: string;
+      journeyDate: string;
+    }>;
+    tripType: "one-way" | "round-trip" | "multi-city";
     passengerCount: number;
   };
   setBusCriteria: (criteria: Partial<SearchState["busCriteria"]>) => void;
@@ -64,6 +78,8 @@ export const useSearchStore = create<SearchState>((set) => ({
     originStationId: "station-ndls",
     destinationStationId: "station-bsb",
     journeyDate: "2026-10-15",
+    returnDate: "",
+    tripType: "one-way",
     passengerCount: 1,
     travelClass: "ALL"
   },
@@ -77,6 +93,8 @@ export const useSearchStore = create<SearchState>((set) => ({
     originAirportId: "airport-del",
     destinationAirportId: "airport-blr",
     journeyDate: "2026-10-16",
+    returnDate: "",
+    multiCityLegs: [],
     passengerCount: 1,
     cabinClass: "ECONOMY",
     tripType: "one-way"
@@ -91,6 +109,9 @@ export const useSearchStore = create<SearchState>((set) => ({
     originCityId: "city-blr",
     destinationCityId: "city-che",
     journeyDate: "2026-10-14",
+    returnDate: "",
+    multiCityLegs: [],
+    tripType: "one-way",
     passengerCount: 1
   },
   setBusCriteria: (criteria) =>
